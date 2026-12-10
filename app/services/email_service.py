@@ -14,9 +14,10 @@ def send_real_email(to_email: str, subject: str, plain_text: str, html_body: str
     if not settings.SMTP_USER or not settings.SMTP_PASS:
         return False, "SMTP_NOT_CONFIGURED"
 
+    from_email = settings.SMTP_FROM_EMAIL or settings.SMTP_USER
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_USER}>"
+    msg["From"] = f"{settings.SMTP_FROM_NAME} <{from_email}>"
     msg["To"] = to_email
     msg.set_content(plain_text)
     msg.add_alternative(html_body, subtype="html")
