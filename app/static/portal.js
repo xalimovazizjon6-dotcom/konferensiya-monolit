@@ -65,11 +65,11 @@ function initTheme() {
   const saved = localStorage.getItem("sciconf_theme") || "aurora-dark";
   document.documentElement.setAttribute("data-theme", saved);
   const syncIcons = (t) => {
-    const icon = t === "aurora-dark" ? "☀️" : "🌙";
+    const icon = t === "aurora-dark" ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars-fill"></i>';
     const b1 = document.getElementById("themeToggleAuth");
     const b2 = document.getElementById("themeToggleCab");
-    if (b1) b1.textContent = icon;
-    if (b2) b2.textContent = icon;
+    if (b1) b1.innerHTML = icon;
+    if (b2) b2.innerHTML = icon;
   };
   syncIcons(saved);
   const toggle = () => {
@@ -293,13 +293,29 @@ async function loadCabinet() {
   renderAcceptedPapers(data.accepted_papers);
 }
 
+function renderAttachmentButtons(p) {
+  let html = "";
+  if (p.has_file) {
+    html += `<a href="/api/papers/${p.id}/file" target="_blank" class="btn btn-secondary btn-sm" title="${escapeHtml(p.file_name || "Maqola fayli")}">
+      <i class="bi bi-file-earmark-pdf-fill"></i> ${escapeHtml((p.file_name || "Faylni ko‘rish").slice(0, 22))}
+    </a>`;
+  }
+  if (p.paper_url) {
+    html += `<a href="${escapeHtml(p.paper_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+      <i class="bi bi-link-45deg"></i> Havola
+    </a>`;
+  }
+  return html ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">${html}</div>` : "";
+}
+
 function renderMyPapers(papers) {
   const grid = document.getElementById("cabPapersGrid");
   if (!papers.length) {
     grid.innerHTML = `
       <div class="empty-state glass">
-        📄 Siz hali konferensiyaga maqola topshirmagansiz.<br/><br/>
-        <button class="btn btn-primary" onclick="openMyPaperModal()">✨ Birinchi maqolangizni topshiring</button>
+        <i class="bi bi-file-earmark-plus" style="font-size:2.4rem; display:block; margin-bottom:10px;"></i>
+        Siz hali konferensiyaga maqola topshirmagansiz.<br/><br/>
+        <button class="btn btn-primary" onclick="openMyPaperModal()"><i class="bi bi-cloud-arrow-up-fill"></i> Birinchi maqolangizni topshiring</button>
       </div>`;
     return;
   }
@@ -309,19 +325,20 @@ function renderMyPapers(papers) {
       return `
       <article class="card glass">
         <div class="card-top">
-          <span class="track-badge">${escapeHtml(p.track)}</span>
+          <span class="track-badge"><i class="bi bi-bookmark-star-fill"></i> ${escapeHtml(p.track)}</span>
           <span class="status-badge" style="background:${p.status_color}22; color:${p.status_color}; border-color:${p.status_color}55">
             ● ${escapeHtml(p.status_name)}
           </span>
         </div>
         <h3 class="card-title">${escapeHtml(p.title)}</h3>
         <p class="card-abstract">${escapeHtml(p.abstract)}</p>
+        ${renderAttachmentButtons(p)}
         <div class="tags">${keywords.map((k) => `<span class="tag">#${escapeHtml(k)}</span>`).join("")}</div>
         <div class="card-meta">
-          <span>⭐ ${p.avg_score !== null ? p.avg_score + "/10" : "Taqriz kutilmoqda"} (${p.review_count})</span>
+          <span><i class="bi bi-star-fill text-warning"></i> ${p.avg_score !== null ? p.avg_score + "/10" : "Taqriz kutilmoqda"} (${p.review_count})</span>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-ghost btn-sm" onclick="viewPaperDetail(${p.id})">Ko‘rish</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteMyPaper(${p.id})">O‘chirish</button>
+            <button class="btn btn-ghost btn-sm" onclick="viewPaperDetail(${p.id})"><i class="bi bi-eye-fill"></i> Ko‘rish</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteMyPaper(${p.id})"><i class="bi bi-trash3-fill"></i></button>
           </div>
         </div>
       </article>`;
@@ -359,13 +376,14 @@ function renderAcceptedPapers(papers) {
       (p) => `
     <article class="card glass">
       <div class="card-top">
-        <span class="track-badge">${escapeHtml(p.track)}</span>
-        <span class="status-badge" style="background:#34d39922; color:#34d399; border-color:#34d39955">🏆 Qabul qilingan</span>
+        <span class="track-badge"><i class="bi bi-bookmark-star-fill"></i> ${escapeHtml(p.track)}</span>
+        <span class="status-badge" style="background:#34d39922; color:#34d399; border-color:#34d39955"><i class="bi bi-trophy-fill"></i> Qabul qilingan</span>
       </div>
       <h3 class="card-title">${escapeHtml(p.title)}</h3>
       <p class="card-abstract">${escapeHtml(p.abstract)}</p>
+      ${renderAttachmentButtons(p)}
       <div class="card-meta">
-        <span>👤 ${escapeHtml(p.author_name)}</span>
+        <span><i class="bi bi-person-fill"></i> ${escapeHtml(p.author_name)}</span>
         <span>${p.doi ? `DOI: ${escapeHtml(p.doi)}` : `${p.page_count} bet`}</span>
       </div>
     </article>`
@@ -377,7 +395,7 @@ function openMyPaperModal() {
   if (!portalState.data?.author?.id) return;
   const trackOpts = TRACKS.map((tr) => `<option value="${tr}">${tr}</option>`).join("");
   openModal(
-    "✨ Yangi ilmiy maqola topshirish",
+    "<i class='bi bi-cloud-arrow-up-fill'></i> Yangi ilmiy maqola topshirish",
     `
     <form id="myPaperForm" class="form-grid">
       <div class="form-group full">
@@ -398,11 +416,19 @@ function openMyPaperModal() {
       </div>
       <div class="form-group full">
         <label>Annotatsiya (kamida 20 ta belgi) *</label>
-        <textarea name="abstract" rows="4" required minlength="20" placeholder="Tadqiqot maqsadi, metodologiyasi va asosiy natijalari..."></textarea>
+        <textarea name="abstract" rows="3" required minlength="20" placeholder="Tadqiqot maqsadi, metodologiyasi va asosiy natijalari..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label><i class="bi bi-file-earmark-arrow-up-fill"></i> Maqola faylini yuklash (PDF, DOCX, TXT — maks. 5 MB)</label>
+        <input type="file" id="myPaperFileInput" accept=".pdf,.doc,.docx,.txt,.png,.jpg" />
+      </div>
+      <div class="form-group full">
+        <label><i class="bi bi-link-45deg"></i> Yoki maqola havolasi / Link (ixtiyoriy — Google Drive, arXiv, Overleaf)</label>
+        <input type="url" name="paper_url" placeholder="https://drive.google.com/file/d/..." />
       </div>
       <div class="form-actions full">
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Bekor qilish</button>
-        <button type="submit" class="btn btn-primary">Maqolani yuborish</button>
+        <button type="submit" class="btn btn-primary" id="myPaperSubmitBtn"><i class="bi bi-send-fill"></i> Maqolani yuborish</button>
       </div>
     </form>
   `
@@ -410,6 +436,9 @@ function openMyPaperModal() {
 
   document.getElementById("myPaperForm").onsubmit = async (e) => {
     e.preventDefault();
+    const btn = document.getElementById("myPaperSubmitBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Yuklanmoqda...';
     const fd = new FormData(e.target);
     const body = {
       title: fd.get("title"),
@@ -417,15 +446,32 @@ function openMyPaperModal() {
       page_count: Number(fd.get("page_count")),
       keywords: fd.get("keywords"),
       abstract: fd.get("abstract"),
+      paper_url: fd.get("paper_url") || null,
       author_id: portalState.data.author.id,
     };
     try {
-      await api("/api/papers", { method: "POST", body: JSON.stringify(body) });
-      showToast("✨ Maqolangiz muvaffaqiyatli topshirildi!");
+      const created = await api("/api/papers", { method: "POST", body: JSON.stringify(body) });
+      const fileInput = document.getElementById("myPaperFileInput");
+      if (fileInput?.files?.length) {
+        const up = new FormData();
+        up.append("file", fileInput.files[0]);
+        const upRes = await fetch(`/api/papers/${created.id}/upload`, {
+          method: "POST",
+          body: up,
+        });
+        if (!upRes.ok) {
+          const errData = await upRes.json().catch(() => ({}));
+          throw new Error(errData.detail || "Faylni yuklashda xatolik");
+        }
+      }
+      showToast("✨ Maqola va biriktirilgan fayl muvaffaqiyatli yuborildi!");
       closeModal();
       loadCabinet();
     } catch (err) {
       showToast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-send-fill"></i> Maqolani yuborish';
     }
   };
 }
@@ -440,7 +486,7 @@ async function viewPaperDetail(id) {
           <div class="card glass" style="padding:12px; margin-top:8px;">
             <div class="card-top">
               <strong>${escapeHtml(r.reviewer_name)}</strong>
-              <span class="pill pill-accent">⭐ ${r.score}/10</span>
+              <span class="pill pill-accent"><i class="bi bi-star-fill"></i> ${r.score}/10</span>
             </div>
             <p style="font-size:0.86rem; margin-top:6px;">${escapeHtml(r.comment)}</p>
           </div>`
@@ -449,7 +495,7 @@ async function viewPaperDetail(id) {
       : `<p class="muted" style="margin-top:6px;">Hozircha ekspert taqrizi qo‘yilmagan.</p>`;
 
     openModal(
-      "📄 Maqola holati va taqrizlar",
+      "<i class='bi bi-file-earmark-text-fill'></i> Maqola holati va fayllar",
       `
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
         <span class="track-badge">${escapeHtml(p.track)}</span>
@@ -457,7 +503,8 @@ async function viewPaperDetail(id) {
         ${p.doi ? `<span class="tag">DOI: ${escapeHtml(p.doi)}</span>` : ""}
       </div>
       <h3 style="margin-bottom:8px;">${escapeHtml(p.title)}</h3>
-      <p style="font-size:0.9rem; margin-bottom:14px;">${escapeHtml(p.abstract)}</p>
+      <p style="font-size:0.9rem; margin-bottom:12px;">${escapeHtml(p.abstract)}</p>
+      <div style="margin-bottom:14px;">${renderAttachmentButtons(p)}</div>
       <h4>Ekspert taqrizlari (${p.reviews.length})</h4>
       ${reviewsHtml}
     `
@@ -480,7 +527,7 @@ async function deleteMyPaper(id) {
 
 // ==================== MODAL ====================
 function openModal(title, html) {
-  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalTitle").innerHTML = title;
   document.getElementById("modalBody").innerHTML = html;
   document.getElementById("modalOverlay").classList.remove("hidden");
 }

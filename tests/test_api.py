@@ -51,7 +51,7 @@ def test_full_crud_and_acceptance_notification():
         )
         assert bad_author.status_code == 422
 
-        # 3. Create Paper
+        # 3. Create Paper with link + upload file
         p_res = client.post(
             "/api/papers",
             json={
@@ -60,11 +60,25 @@ def test_full_crud_and_acceptance_notification():
                 "keywords": "bulut, monolit, test",
                 "track": "Bulutli texnologiyalar",
                 "page_count": 8,
+                "paper_url": "https://arxiv.org/abs/2601.00001",
                 "author_id": author_id,
             },
         )
         assert p_res.status_code == 201
         paper_id = p_res.json()["id"]
+        assert p_res.json()["paper_url"] == "https://arxiv.org/abs/2601.00001"
+
+        up_res = client.post(
+            f"/api/papers/{paper_id}/upload",
+            files={"file": ("ilmiy_maqola.pdf", b"%PDF-1.4 test content", "application/pdf")},
+        )
+        assert up_res.status_code == 200
+        assert up_res.json()["has_file"] is True
+        assert up_res.json()["file_name"] == "ilmiy_maqola.pdf"
+
+        dl_res = client.get(f"/api/papers/{paper_id}/file")
+        assert dl_res.status_code == 200
+        assert dl_res.content == b"%PDF-1.4 test content"
 
         # 4. Search Paper
         search_res = client.get("/api/papers", params={"q": "Test Bulutli"})

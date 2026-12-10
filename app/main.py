@@ -3,11 +3,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import func, or_
+from sqlalchemy import func, inspect, or_, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
@@ -52,9 +52,30 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 
+def ensure_paper_file_columns():
+    """Mavjud Neon PostgreSQL yoki SQLite bazasiga fayl va havola ustunlarini xavfsiz qo‘shadi."""
+    insp = inspect(engine)
+    if "papers" not in insp.get_table_names():
+        return
+    existing = {c["name"] for c in insp.get_columns("papers")}
+    is_pg = engine.dialect.name == "postgresql"
+    binary_type = "BYTEA" if is_pg else "BLOB"
+    cols = {
+        "paper_url": "VARCHAR(500)",
+        "file_name": "VARCHAR(260)",
+        "file_mime": "VARCHAR(120)",
+        "file_data": binary_type,
+    }
+    with engine.begin() as conn:
+        for col_name, col_type in cols.items():
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE papers ADD COLUMN {col_name} {col_type}"))
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_paper_file_columns()
     db = SessionLocal()
     try:
         seed_database(db)
@@ -103,6 +124,9 @@ def serialize_paper(paper: Paper) -> PaperOut:
         track=paper.track,
         page_count=paper.page_count,
         doi=paper.doi,
+        paper_url=paper.paper_url,
+        file_name=paper.file_name,
+        has_file=bool(paper.file_name and paper.file_data),
         author_id=paper.author_id,
         author_name=paper.author.full_name,
         author_email=paper.author.email,
@@ -639,6 +663,7 @@ def create_paper(payload: PaperCreate, db: Session = Depends(get_db)):
         track=payload.track,
         page_count=payload.page_count,
         doi=payload.doi,
+        paper_url=payload.paper_url,
         author_id=payload.author_id,
         status_id=st.id,
     )
@@ -754,6 +779,60 @@ def change_paper_status(paper_id: int, payload: PaperStatusChange, db: Session =
         db.refresh(paper)
 
     return serialize_paper(paper)
+
+
+@app.post("/api/papers/{paper_id}/upload", response_model=PaperOut, tags=["Papers"])
+async def upload_paper_file(
+    paper_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    paper = (
+        db.query(Paper)
+        .options(
+            joinedload(Paper.author),
+            joinedload(Paper.status),
+            joinedload(Paper.reviews),
+            joinedload(Paper.notifications),
+        )
+        .filter(Paper.id == paper_id)
+        .first()
+    )
+    if not paper:
+        raise HTTPException(status_code=404, detail="Maqola topilmadi")
+
+    content = await file.read()
+    max_bytes = 5 * 1024 * 1024  # 5 MB
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Yuklangan fayl bo‘sh")
+    if len(content) > max_bytes:
+        raise HTTPException(status_code=413, detail="Fayl hajmi 5 MB dan oshmasligi kerak")
+
+    safe_name = Path(file.filename or "maqola.pdf").name
+    paper.file_name = safe_name
+    paper.file_mime = file.content_type or "application/octet-stream"
+    paper.file_data = content
+    db.commit()
+    db.refresh(paper)
+    return serialize_paper(paper)
+
+
+@app.get("/api/papers/{paper_id}/file", tags=["Papers"])
+def view_paper_file(paper_id: int, db: Session = Depends(get_db)):
+    paper = db.query(Paper).filter(Paper.id == paper_id).first()
+    if not paper or not paper.file_data:
+        raise HTTPException(status_code=404, detail="Ushbu maqolaga fayl biriktirilmagan")
+
+    from urllib.parse import quote
+    encoded_name = quote(paper.file_name or "maqola.pdf")
+    headers = {
+        "Content-Disposition": f"inline; filename*=UTF-8''{encoded_name}",
+    }
+    return Response(
+        content=paper.file_data,
+        media_type=paper.file_mime or "application/octet-stream",
+        headers=headers,
+    )
 
 
 @app.delete("/api/papers/{paper_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Papers"])

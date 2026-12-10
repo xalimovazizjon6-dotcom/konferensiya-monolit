@@ -224,6 +224,7 @@ class PaperBase(BaseModel):
     track: str = Field(..., min_length=2, max_length=120)
     page_count: int = Field(default=6, ge=2, le=50)
     doi: Optional[str] = Field(default=None, max_length=100)
+    paper_url: Optional[str] = Field(default=None, max_length=500)
     author_id: int = Field(..., ge=1)
     status_id: Optional[int] = Field(default=None, ge=1)
 
@@ -247,6 +248,7 @@ class PaperUpdate(BaseModel):
     track: Optional[str] = Field(default=None, min_length=2, max_length=120)
     page_count: Optional[int] = Field(default=None, ge=2, le=50)
     doi: Optional[str] = Field(default=None, max_length=100)
+    paper_url: Optional[str] = Field(default=None, max_length=500)
     author_id: Optional[int] = Field(default=None, ge=1)
     status_id: Optional[int] = Field(default=None, ge=1)
 
@@ -265,6 +267,9 @@ class PaperOut(BaseModel):
     track: str
     page_count: int
     doi: Optional[str] = None
+    paper_url: Optional[str] = None
+    file_name: Optional[str] = None
+    has_file: bool = False
     author_id: int
     author_name: str
     author_email: str

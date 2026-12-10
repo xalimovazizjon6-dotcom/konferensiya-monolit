@@ -96,7 +96,8 @@ function initTheme() {
 }
 
 function updateThemeIcon(theme) {
-  document.getElementById("themeToggle").textContent = theme === "aurora-dark" ? "☀️" : "🌙";
+  document.getElementById("themeToggle").innerHTML =
+    theme === "aurora-dark" ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars-fill"></i>';
 }
 
 function switchTab(tabName) {
@@ -314,6 +315,21 @@ function debouncedLoadPapers() {
   paperSearchTimer = setTimeout(loadPapers, 250);
 }
 
+function renderPaperAttachments(p) {
+  let html = "";
+  if (p.has_file) {
+    html += `<a href="/api/papers/${p.id}/file" target="_blank" class="btn btn-secondary btn-sm" title="${escapeHtml(p.file_name || "Fayl")}">
+      <i class="bi bi-file-earmark-pdf-fill"></i> ${escapeHtml((p.file_name || "Faylni ko‘rish").slice(0, 22))}
+    </a>`;
+  }
+  if (p.paper_url) {
+    html += `<a href="${escapeHtml(p.paper_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
+      <i class="bi bi-link-45deg"></i> Havola
+    </a>`;
+  }
+  return html ? `<div style="display:flex; gap:6px; flex-wrap:wrap;">${html}</div>` : "";
+}
+
 function resetPaperFilters() {
   document.getElementById("paperSearch").value = "";
   document.getElementById("paperStatusFilter").value = "";
@@ -363,6 +379,7 @@ async function loadPapers() {
           </div>
           <h3 class="card-title">${escapeHtml(p.title)}</h3>
           <p class="card-abstract">${escapeHtml(p.abstract)}</p>
+          ${renderPaperAttachments(p)}
           <div class="tags">
             ${keywords.map((k) => `<span class="tag">#${escapeHtml(k)}</span>`).join("")}
           </div>
@@ -449,6 +466,7 @@ async function openPaperDetail(paperId) {
       <h3 style="margin-bottom:8px;">${escapeHtml(p.title)}</h3>
       <p class="muted" style="margin-bottom:12px;">👤 ${escapeHtml(p.author_name)} · ${escapeHtml(p.author_affiliation)} · ${p.page_count} bet</p>
       <p style="font-size:0.9rem; margin-bottom:14px;">${escapeHtml(p.abstract)}</p>
+      <div style="margin-bottom:14px;">${renderPaperAttachments(p)}</div>
       <div class="tags" style="margin-bottom:18px;">
         ${p.keywords.split(",").map((k) => `<span class="tag">#${escapeHtml(k.trim())}</span>`).join("")}
       </div>
@@ -523,6 +541,14 @@ async function openPaperModal(paperId = null) {
         <textarea name="abstract" rows="4" required minlength="20" placeholder="Tadqiqot maqsadi, usuli va asosiy natijalari...">${escapeHtml(existing?.abstract || "")}</textarea>
       </div>
       <div class="form-group full">
+        <label><i class="bi bi-file-earmark-arrow-up-fill"></i> Maqola fayli (PDF, DOCX, TXT — maks. 5 MB)</label>
+        <input type="file" id="adminPaperFileInput" accept=".pdf,.doc,.docx,.txt,.png,.jpg" />
+      </div>
+      <div class="form-group full">
+        <label><i class="bi bi-link-45deg"></i> Maqola havolasi / Link (ixtiyoriy)</label>
+        <input type="url" name="paper_url" value="${escapeHtml(existing?.paper_url || "")}" placeholder="https://drive.google.com/..." />
+      </div>
+      <div class="form-group full">
         <label>DOI (ixtiyoriy)</label>
         <input name="doi" value="${escapeHtml(existing?.doi || "")}" placeholder="10.5281/sciconf.2026.010" />
       </div>
@@ -545,16 +571,27 @@ async function openPaperModal(paperId = null) {
       page_count: Number(fd.get("page_count")),
       keywords: fd.get("keywords"),
       abstract: fd.get("abstract"),
+      paper_url: fd.get("paper_url") || null,
       doi: fd.get("doi") || null,
     };
     try {
+      let savedPaper;
       if (existing) {
-        await api(`/api/papers/${existing.id}`, { method: "PUT", body: JSON.stringify(body) });
-        showToast("Maqola muvaffaqiyatli yangilandi");
+        savedPaper = await api(`/api/papers/${existing.id}`, { method: "PUT", body: JSON.stringify(body) });
       } else {
-        await api("/api/papers", { method: "POST", body: JSON.stringify(body) });
-        showToast("✨ Yangi maqola muvaffaqiyatli qo‘shildi!");
+        savedPaper = await api("/api/papers", { method: "POST", body: JSON.stringify(body) });
       }
+      const fileInput = document.getElementById("adminPaperFileInput");
+      if (fileInput?.files?.length && savedPaper?.id) {
+        const up = new FormData();
+        up.append("file", fileInput.files[0]);
+        const upRes = await fetch(`/api/papers/${savedPaper.id}/upload`, { method: "POST", body: up });
+        if (!upRes.ok) {
+          const errData = await upRes.json().catch(() => ({}));
+          throw new Error(errData.detail || "Faylni yuklashda xatolik");
+        }
+      }
+      showToast(existing ? "Maqola muvaffaqiyatli yangilandi" : "✨ Yangi maqola muvaffaqiyatli qo‘shildi!");
       closeModal();
       loadPapers();
       loadDashboard();

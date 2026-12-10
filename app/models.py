@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -62,6 +62,10 @@ class Paper(Base):
     track = Column(String(120), nullable=False, index=True)
     page_count = Column(Integer, nullable=False, default=6)
     doi = Column(String(100), nullable=True)
+    paper_url = Column(String(500), nullable=True)
+    file_name = Column(String(260), nullable=True)
+    file_mime = Column(String(120), nullable=True)
+    file_data = Column(LargeBinary, nullable=True)
     author_id = Column(
         Integer, ForeignKey("authors.id", ondelete="CASCADE"), nullable=False, index=True
     )
