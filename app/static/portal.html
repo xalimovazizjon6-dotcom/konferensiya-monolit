@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="aurora-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SciConf Uzbekistan 2026 — Mualliflar Portali</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/portal.css" />
+</head>
+<body>
+  <!-- Animated Scientific Aurora + Molecular Constellation Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+  </div>
+  <canvas id="scienceCanvas" aria-hidden="true"></canvas>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ==================== 1. DOUBLE-SLIDER AUTH VIEW ==================== -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-top-brand">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="5" fill="#38bdf8" />
+            <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="#38bdf8" stroke-width="2" transform="rotate(25 24 24)" />
+            <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="#34d399" stroke-width="2" transform="rotate(-35 24 24)" />
+            <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="#a78bfa" stroke-width="2" transform="rotate(90 24 24)" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">SciConf <span>2026</span></div>
+          <div class="brand-sub">Mualliflar Ilmiy Portali</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="icon-btn" id="themeToggleAuth" title="Mavzuni almashtirish">☀️</button>
+        <a href="/admin" class="btn btn-ghost btn-sm">🛡️ Admin paneli</a>
+      </div>
+    </div>
+
+    <div class="slider-container" id="sliderContainer">
+      <!-- SIGN UP (Ro'yxatdan o'tish) -->
+      <div class="form-container sign-up-container">
+        <form id="portalRegisterForm" class="slider-form">
+          <h2>Ro‘yxatdan o‘tish</h2>
+          <p class="slider-sub">
+            Google (Gmail) manzilingizni kiriting — login va parol shu zahotiyoq pochtangizga yuboriladi!
+          </p>
+          <div class="slider-inputs">
+            <input type="text" name="full_name" required minlength="3" placeholder="F.I.Sh. (masalan: Azizjon Xalimov)" />
+            <input type="email" name="email" required placeholder="Gmail manzilingiz (ism@gmail.com)" />
+            <input type="text" name="affiliation" required placeholder="OTM / Tashkilot (masalan: TATU)" />
+            <input type="text" name="academic_title" value="Tadqiqotchi" placeholder="Ilmiy daraja / maqom" />
+          </div>
+          <button type="submit" class="slider-btn" id="portalRegBtn">📧 Ro‘yxatdan o‘tish</button>
+          <button type="button" class="mobile-switch-btn" onclick="toggleSlider(false)">
+            Allaqachon akkauntingiz bormi? Kirish →
+          </button>
+        </form>
+      </div>
+
+      <!-- SIGN IN (Doimiy kirish) -->
+      <div class="form-container sign-in-container">
+        <form id="portalLoginForm" class="slider-form">
+          <h2>Tizimga kirish</h2>
+          <div class="science-icons" aria-hidden="true">
+            <span>⚛️</span><span>🔬</span><span>📚</span><span>🚀</span>
+          </div>
+          <p class="slider-sub">
+            Emailingizga yuborilgan login va parol bilan shaxsiy kabinetingizga kiring
+          </p>
+          <div class="slider-inputs">
+            <input type="text" id="loginField" name="login" required placeholder="Login yoki Gmail manzilingiz" />
+            <input type="password" id="passwordField" name="password" required placeholder="Parolingiz" />
+          </div>
+          <button type="submit" class="slider-btn" id="portalLoginBtn">KIRISH</button>
+          <button type="button" class="mobile-switch-btn" onclick="toggleSlider(true)">
+            Hali ro‘yxatdan o‘tmaganmisiz? Ro‘yxatdan o‘tish →
+          </button>
+        </form>
+      </div>
+
+      <!-- SLIDING OVERLAY PANEL -->
+      <div class="overlay-container">
+        <div class="overlay">
+          <div class="overlay-panel overlay-left">
+            <div class="overlay-badge">⚛️ SciConf 2026</div>
+            <h2>Xush kelibsiz!</h2>
+            <p>
+              Emailingizga login va parol keldimi? Endi doimiy ravishda shaxsiy ilmiy kabinetingizga kiring!
+            </p>
+            <button type="button" class="slider-btn ghost-outline" id="signInSlideBtn">KIRISH</button>
+          </div>
+          <div class="overlay-panel overlay-right">
+            <div class="overlay-badge">✨ Yangi muallif</div>
+            <h2>Salom, Tadqiqotchi!</h2>
+            <p>
+              Google (Gmail) manzilingiz orqali ro‘yxatdan o‘ting — tizim sizga avtomatik login va parol yuboradi!
+            </p>
+            <button type="button" class="slider-btn ghost-outline" id="signUpSlideBtn">RO‘YXATDAN O‘TISH</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Registration success box (appears after sign up) -->
+    <div id="portalRegSuccess" class="reg-success-banner glass hidden"></div>
+  </section>
+
+  <!-- ==================== 2. PERSONAL AUTHOR CABINET VIEW ==================== -->
+  <section id="cabinetScreen" class="hidden">
+    <header class="topbar glass">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="5" fill="#38bdf8" />
+              <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="#38bdf8" stroke-width="2" transform="rotate(25 24 24)" />
+              <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="#34d399" stroke-width="2" transform="rotate(-35 24 24)" />
+              <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="#a78bfa" stroke-width="2" transform="rotate(90 24 24)" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">SciConf <span>Kabinet</span></div>
+            <div class="brand-sub" id="cabHeaderEmail">Muallif shaxsiy kabineti</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs">
+          <button class="nav-btn active" data-cab-tab="my-papers" onclick="switchCabTab('my-papers')">Mening maqolalarim</button>
+          <button class="nav-btn" data-cab-tab="my-notifs" onclick="switchCabTab('my-notifs')">Xabarnomalarim</button>
+          <button class="nav-btn" data-cab-tab="accepted" onclick="switchCabTab('accepted')">Qabul qilinganlar</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="icon-btn" id="themeToggleCab" title="Mavzuni almashtirish">☀️</button>
+          <button class="btn btn-primary btn-sm" onclick="openMyPaperModal()">+ Maqola topshirish</button>
+          <button class="btn btn-danger btn-sm" onclick="portalLogout()">Chiqish</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Welcome Hero -->
+      <div class="hero-card glass" style="grid-template-columns: 1.5fr 1fr; padding: 28px 32px;">
+        <div>
+          <div class="hero-badges">
+            <span class="pill pill-live"><span class="dot"></span> Shaxsiy Muallif Kabineti</span>
+            <span class="pill pill-accent" id="cabAffiliationPill">OTM</span>
+          </div>
+          <h1 class="hero-title" style="font-size: clamp(1.6rem, 2.6vw, 2.25rem);">
+            Xush kelibsiz, <span class="gradient-text" id="cabWelcomeName">Tadqiqotchi</span>!
+          </h1>
+          <p class="hero-desc" style="margin-bottom: 18px;">
+            Bu yerda yangi ilmiy maqolalaringizni topshirishingiz, ekspert taqrizlari va holatini kuzatishingiz hamda qabul xabarnomalarini ko‘rishingiz mumkin.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="openMyPaperModal()">✨ Yangi maqola topshirish</button>
+            <button class="btn btn-ghost" onclick="loadCabinet()">🔄 Yangilash</button>
+          </div>
+        </div>
+        <div class="cab-mini-stats">
+          <div class="kpi-card glass" style="padding:14px 16px;">
+            <div class="kpi-icon kpi-cyan" style="width:42px;height:42px;font-size:1.2rem;">📄</div>
+            <div>
+              <div class="kpi-label">Maqolalarim</div>
+              <div class="kpi-value" style="font-size:1.45rem;" id="cabTotalPapers">0</div>
+            </div>
+          </div>
+          <div class="kpi-card glass" style="padding:14px 16px;">
+            <div class="kpi-icon kpi-emerald" style="width:42px;height:42px;font-size:1.2rem;">🏆</div>
+            <div>
+              <div class="kpi-label">Qabul qilingan</div>
+              <div class="kpi-value" style="font-size:1.45rem;" id="cabAcceptedPapers">0</div>
+            </div>
+          </div>
+          <div class="kpi-card glass" style="padding:14px 16px;">
+            <div class="kpi-icon kpi-amber" style="width:42px;height:42px;font-size:1.2rem;">📨</div>
+            <div>
+              <div class="kpi-label">Xabarnomalarim</div>
+              <div class="kpi-value" style="font-size:1.45rem;" id="cabTotalNotifs">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 1: My Papers -->
+      <section id="cab-my-papers" class="tab-panel active">
+        <div class="section-head">
+          <div>
+            <h2>Mening maqolalarim</h2>
+            <p class="muted">Konferensiyaga yuborgan barcha ilmiy ishlaringiz va ularning holati</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openMyPaperModal()">+ Yangi maqola</button>
+        </div>
+        <div id="cabPapersGrid" class="cards-grid"></div>
+      </section>
+
+      <!-- Tab 2: My Notifications -->
+      <section id="cab-my-notifs" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2>Mening xabarnomalarim</h2>
+            <p class="muted">Maqolalaringiz qabul qilinganligi haqidagi rasmiy xabarnomalar</p>
+          </div>
+        </div>
+        <div id="cabNotifsList" class="notif-list"></div>
+      </section>
+
+      <!-- Tab 3: Accepted Conference Papers -->
+      <section id="cab-accepted" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2>Konferensiyaga qabul qilingan maqolalar</h2>
+            <p class="muted">SciConf Uzbekistan 2026 dasturiga kiritilgan barcha ilmiy maqolalar</p>
+          </div>
+        </div>
+        <div id="cabAcceptedGrid" class="cards-grid"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="modal-overlay hidden" onclick="closeModalOnBackdrop(event)">
+    <div class="modal glass">
+      <div class="modal-header">
+        <h3 id="modalTitle">Sarlavha</h3>
+        <button class="icon-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/portal.js"></script>
+</body>
+</html>

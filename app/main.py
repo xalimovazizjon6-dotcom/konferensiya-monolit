@@ -254,6 +254,90 @@ def get_current_user(
     return UserOut.model_validate(user)
 
 
+@app.get("/api/portal/my-data", tags=["Portal"])
+def get_my_portal_data(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """Kirgan foydalanuvchining shaxsiy kabineti uchun muallif profili, maqolalari va xabarnomalari."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Avval tizimga kiring")
+    token = authorization.split(" ", 1)[1].strip()
+    data = decode_access_token(token)
+    if not data:
+        raise HTTPException(status_code=401, detail="Sessiya muddati tugagan, qayta kiring")
+
+    user = db.query(User).filter(User.id == data["uid"]).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="Foydalanuvchi topilmadi")
+
+    author = db.query(Author).filter(Author.email == user.email).first()
+    if not author:
+        author = Author(
+            full_name=user.full_name,
+            email=user.email,
+            affiliation=user.affiliation,
+            academic_title="Tadqiqotchi",
+            country="O‘zbekiston",
+        )
+        db.add(author)
+        db.commit()
+        db.refresh(author)
+
+    papers = (
+        db.query(Paper)
+        .options(
+            joinedload(Paper.author),
+            joinedload(Paper.status),
+            joinedload(Paper.reviews),
+            joinedload(Paper.notifications),
+        )
+        .filter(Paper.author_id == author.id)
+        .order_by(Paper.submitted_at.desc())
+        .all()
+    )
+
+    my_paper_ids = [p.id for p in papers]
+    notifications = []
+    if my_paper_ids:
+        notifs = (
+            db.query(Notification)
+            .options(joinedload(Notification.paper))
+            .filter(Notification.paper_id.in_(my_paper_ids))
+            .order_by(Notification.created_at.desc())
+            .all()
+        )
+        notifications = [serialize_notification(n) for n in notifs]
+
+    accepted_public = (
+        db.query(Paper)
+        .join(Paper.status)
+        .options(
+            joinedload(Paper.author),
+            joinedload(Paper.status),
+            joinedload(Paper.reviews),
+            joinedload(Paper.notifications),
+        )
+        .filter(Status.code == "accepted")
+        .order_by(Paper.submitted_at.desc())
+        .all()
+    )
+
+    return {
+        "user": UserOut.model_validate(user),
+        "author": {
+            "id": author.id,
+            "full_name": author.full_name,
+            "email": author.email,
+            "affiliation": author.affiliation,
+            "academic_title": author.academic_title,
+        },
+        "my_papers": [serialize_paper(p) for p in papers],
+        "my_notifications": notifications,
+        "accepted_papers": [serialize_paper(p) for p in accepted_public],
+    }
+
+
 # ==================== HEALTH & ANALYTICS ====================
 @app.get("/api/health", tags=["System"])
 def health_check(db: Session = Depends(get_db)):
@@ -828,5 +912,12 @@ if STATIC_DIR.exists():
 
 
 @app.get("/", include_in_schema=False)
-def serve_index():
+def serve_user_portal():
+    """Foydalanuvchilar (Mualliflar) uchun alohida kirish va shaxsiy kabinet sahifasi."""
+    return FileResponse(str(STATIC_DIR / "portal.html"))
+
+
+@app.get("/admin", include_in_schema=False)
+def serve_admin_panel():
+    """Tashkiliy qo'mita (Admin) boshqaruv paneli."""
     return FileResponse(str(STATIC_DIR / "index.html"))

@@ -138,3 +138,10 @@ def test_register_and_login_flow():
         assert me.status_code == 200
         assert me.json()["email"] == "azizjon.test@gmail.com"
 
+        # Portal cabinet data & pages
+        portal_res = client.get("/api/portal/my-data", headers={"Authorization": f"Bearer {token}"})
+        assert portal_res.status_code == 200
+        assert portal_res.json()["author"]["email"] == "azizjon.test@gmail.com"
+        assert client.get("/").status_code == 200
+        assert client.get("/admin").status_code == 200
+
