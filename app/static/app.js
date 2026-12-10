@@ -1170,11 +1170,11 @@ function renderAuthArea() {
   if (!el) return;
   if (state.currentUser) {
     el.innerHTML = `
-      <span class="user-pill">🛡️ Admin: ${escapeHtml(state.currentUser.username)}</span>
-      <button class="btn btn-ghost btn-sm" onclick="logoutUser()">Chiqish</button>
+      <span class="user-pill"><i class="bi bi-shield-check"></i> ${escapeHtml(state.currentUser.username)}</span>
+      <button class="btn btn-ghost btn-sm" onclick="logoutUser()"><i class="bi bi-box-arrow-right"></i> Chiqish</button>
     `;
   } else {
-    el.innerHTML = `<a href="/" class="btn btn-ghost btn-sm">👤 Mualliflar portali</a>`;
+    el.innerHTML = "";
   }
 }
 
