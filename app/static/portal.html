@@ -54,15 +54,16 @@
         <form id="portalRegisterForm" class="slider-form">
           <h2>Ro‘yxatdan o‘tish</h2>
           <p class="slider-sub">
-            Google (Gmail) manzilingizni kiriting — login va parol shu zahotiyoq pochtangizga yuboriladi!
+            O‘zingiz uchun yagona login va parol tuzing — ular bazada doimiy saqlanadi!
           </p>
           <div class="slider-inputs">
             <input type="text" name="full_name" required minlength="3" placeholder="F.I.Sh. (masalan: Azizjon Xalimov)" />
-            <input type="email" name="email" required placeholder="Gmail manzilingiz (ism@gmail.com)" />
+            <input type="email" name="email" required placeholder="Email manzilingiz (ism@gmail.com)" />
             <input type="text" name="affiliation" required placeholder="OTM / Tashkilot (masalan: TATU)" />
-            <input type="text" name="academic_title" value="Tadqiqotchi" placeholder="Ilmiy daraja / maqom" />
+            <input type="text" name="username" required minlength="3" pattern="[a-zA-Z0-9._-]+" placeholder="Yagona login tuzing (masalan: ali_2026)" />
+            <input type="password" name="password" required minlength="6" placeholder="Parol tuzing (kamida 6 ta belgi)" />
           </div>
-          <button type="submit" class="slider-btn" id="portalRegBtn">📧 Ro‘yxatdan o‘tish</button>
+          <button type="submit" class="slider-btn" id="portalRegBtn">✨ Ro‘yxatdan o‘tish</button>
           <button type="button" class="mobile-switch-btn" onclick="toggleSlider(false)">
             Allaqachon akkauntingiz bormi? Kirish →
           </button>
@@ -77,10 +78,10 @@
             <span>⚛️</span><span>🔬</span><span>📚</span><span>🚀</span>
           </div>
           <p class="slider-sub">
-            Emailingizga yuborilgan login va parol bilan shaxsiy kabinetingizga kiring
+            O‘zingiz tuzgan login va parol orqali shaxsiy kabinetingizga kiring
           </p>
           <div class="slider-inputs">
-            <input type="text" id="loginField" name="login" required placeholder="Login yoki Gmail manzilingiz" />
+            <input type="text" id="loginField" name="login" required placeholder="Login yoki Email" />
             <input type="password" id="passwordField" name="password" required placeholder="Parolingiz" />
           </div>
           <button type="submit" class="slider-btn" id="portalLoginBtn">KIRISH</button>
@@ -97,7 +98,7 @@
             <div class="overlay-badge">⚛️ SciConf 2026</div>
             <h2>Xush kelibsiz!</h2>
             <p>
-              Emailingizga login va parol keldimi? Endi doimiy ravishda shaxsiy ilmiy kabinetingizga kiring!
+              Allaqachon o‘z login va parolingiz bormi? Shaxsiy ilmiy kabinetingizga kiring!
             </p>
             <button type="button" class="slider-btn ghost-outline" id="signInSlideBtn">KIRISH</button>
           </div>
@@ -105,7 +106,7 @@
             <div class="overlay-badge">✨ Yangi muallif</div>
             <h2>Salom, Tadqiqotchi!</h2>
             <p>
-              Google (Gmail) manzilingiz orqali ro‘yxatdan o‘ting — tizim sizga avtomatik login va parol yuboradi!
+              Hali akkauntingiz yo‘qmi? O‘zingiz uchun yagona login va parol tuzib ro‘yxatdan o‘ting!
             </p>
             <button type="button" class="slider-btn ghost-outline" id="signUpSlideBtn">RO‘YXATDAN O‘TISH</button>
           </div>

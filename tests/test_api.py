@@ -117,19 +117,34 @@ def test_register_and_login_flow():
             json={
                 "full_name": "Azizjon Test",
                 "email": "azizjon.test@gmail.com",
+                "username": "aziz_test_01",
+                "password": "MySecret2026",
                 "affiliation": "TATU",
                 "academic_title": "Talaba",
             },
         )
         assert reg.status_code == 201
         data = reg.json()
-        assert data["username"]
-        assert data["generated_password"]
+        assert data["access_token"]
+        assert data["user"]["username"] == "aziz_test_01"
 
-        # Login with generated credentials
+        # Duplicate username must be rejected
+        dup = client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Boshqa User",
+                "email": "boshqa@gmail.com",
+                "username": "aziz_test_01",
+                "password": "MySecret2026",
+                "affiliation": "TATU",
+            },
+        )
+        assert dup.status_code == 409
+
+        # Login with chosen credentials
         login = client.post(
             "/api/auth/login",
-            json={"login": data["username"], "password": data["generated_password"]},
+            json={"login": "aziz_test_01", "password": "MySecret2026"},
         )
         assert login.status_code == 200
         token = login.json()["access_token"]
@@ -137,6 +152,14 @@ def test_register_and_login_flow():
         me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert me.status_code == 200
         assert me.json()["email"] == "azizjon.test@gmail.com"
+
+        # Admin login with configured credentials
+        admin_login = client.post(
+            "/api/auth/login",
+            json={"login": "azizjon2005", "password": "2005_2007"},
+        )
+        assert admin_login.status_code == 200
+        assert admin_login.json()["user"]["role"] == "admin"
 
         # Portal cabinet data & pages
         portal_res = client.get("/api/portal/my-data", headers={"Authorization": f"Bearer {token}"})

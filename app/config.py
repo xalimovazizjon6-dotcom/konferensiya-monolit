@@ -30,8 +30,8 @@ class Settings:
     SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "SciConf Uzbekistan 2026")
 
     # Standart Admin kirish ma'lumotlari
-    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
-    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "Admin2026!")
+    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "azizjon2005")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "2005_2007")
     ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@sciconf.uz")
 
 

@@ -6,11 +6,16 @@ from app.services.auth_service import hash_password
 
 
 def seed_admin(db: Session) -> None:
-    """Standart admin foydalanuvchisi mavjud bo‘lmasa yaratadi."""
-    if db.query(User).filter(User.role == "admin").count() == 0:
+    """Standart admin foydalanuvchisi (azizjon2005) mavjud bo‘lmasa yaratadi yoki yangilaydi."""
+    existing = db.query(User).filter(User.username == settings.ADMIN_USERNAME).first()
+    if not existing:
+        # Eski 'admin' yozuvi bo'lsa o'sha email bilan to'qnashmaslik uchun tekshiramiz
+        email_to_use = settings.ADMIN_EMAIL
+        if db.query(User).filter(User.email == email_to_use).first():
+            email_to_use = f"{settings.ADMIN_USERNAME}@sciconf.uz"
         admin = User(
             full_name="Tashkiliy Qo‘mita Admini",
-            email=settings.ADMIN_EMAIL,
+            email=email_to_use,
             username=settings.ADMIN_USERNAME,
             password_hash=hash_password(settings.ADMIN_PASSWORD),
             role="admin",

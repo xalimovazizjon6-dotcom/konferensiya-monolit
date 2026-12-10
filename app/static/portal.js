@@ -195,42 +195,23 @@ function initAuthForms() {
     e.preventDefault();
     const btn = document.getElementById("portalRegBtn");
     btn.disabled = true;
-    btn.textContent = "Yuborilmoqda...";
+    btn.textContent = "Saqlanmoqda...";
     const body = Object.fromEntries(new FormData(e.target).entries());
     try {
       const res = await api("/api/auth/register", {
         method: "POST",
         body: JSON.stringify(body),
       });
-      const banner = document.getElementById("portalRegSuccess");
-      banner.classList.remove("hidden");
-      banner.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;">
-          <div>
-            <strong style="font-size:1.05rem; color:#34d399;">
-              ${res.email_sent ? "🎉 Login va parol Gmail’ingizga yuborildi!" : "✅ Ro‘yxatdan o‘tdingiz!"}
-            </strong>
-            <p style="font-size:0.88rem; margin:6px 0;">${escapeHtml(res.message)}</p>
-            <div style="font-size:0.88rem;">
-              <strong>Login:</strong> <code>${escapeHtml(res.username)}</code> &nbsp;|&nbsp;
-              <strong>Email:</strong> <code>${escapeHtml(res.email)}</code>
-              ${res.generated_password ? ` &nbsp;|&nbsp; <strong>Parol:</strong> <code>${escapeHtml(res.generated_password)}</code>` : ""}
-            </div>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="prefillAndSlideLogin('${escapeHtml(res.username)}')">
-            Kirish tomoniga o‘tish →
-          </button>
-        </div>
-      `;
-      showToast(res.email_sent ? "📧 Gmail pochtangizni tekshiring!" : "✅ Akkaunt yaratildi!");
+      portalState.token = res.access_token;
+      localStorage.setItem("sciconf_token", res.access_token);
+      showToast(`🎉 Xush kelibsiz, ${res.user.full_name}! Akkauntingiz bazaga saqlandi.`);
       e.target.reset();
-      document.getElementById("loginField").value = res.username;
-      toggleSlider(false);
+      await enterCabinet();
     } catch (err) {
       showToast(err.message, true);
     } finally {
       btn.disabled = false;
-      btn.textContent = "📧 Ro‘yxatdan o‘tish";
+      btn.textContent = "✨ Ro‘yxatdan o‘tish";
     }
   });
 

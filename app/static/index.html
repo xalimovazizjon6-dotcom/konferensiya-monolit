@@ -25,6 +25,33 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container"></div>
 
+  <!-- Admin-Only Login Gate (No Registration) -->
+  <section id="adminLoginGate" class="modal-overlay" style="background: rgba(5, 9, 24, 0.86); z-index: 90;">
+    <div class="modal glass" style="max-width: 440px; text-align: center; padding: 34px 28px;">
+      <div style="font-size: 2.6rem; margin-bottom: 8px;">🛡️</div>
+      <h2 style="font-family: var(--font-display); margin-bottom: 6px;">Admin paneliga kirish</h2>
+      <p class="muted" style="margin-bottom: 20px;">
+        Faqat tashkiliy qo‘mita administratori uchun. Ro‘yxatdan o‘tish mavjud emas.
+      </p>
+      <form id="adminLoginForm" class="form-grid" style="text-align: left;">
+        <div class="form-group full">
+          <label>Admin logini</label>
+          <input name="login" required placeholder="Loginni kiriting" autocomplete="username" />
+        </div>
+        <div class="form-group full">
+          <label>Admin paroli</label>
+          <input type="password" name="password" required placeholder="Parolni kiriting" autocomplete="current-password" />
+        </div>
+        <div class="form-group full" style="margin-top: 6px;">
+          <button type="submit" class="btn btn-primary" style="width: 100%;" id="adminLoginBtn">🔐 Kirish</button>
+        </div>
+      </form>
+      <div style="margin-top: 16px;">
+        <a href="/" class="btn btn-ghost btn-sm">← Mualliflar portaliga qaytish</a>
+      </div>
+    </div>
+  </section>
+
   <!-- Top Navigation -->
   <header class="topbar glass">
     <div class="topbar-inner">

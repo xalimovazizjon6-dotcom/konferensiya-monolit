@@ -7,7 +7,7 @@ const state = {
   notifications: [],
   activeTab: "dashboard",
   currentUser: null,
-  token: localStorage.getItem("sciconf_token") || null,
+  token: localStorage.getItem("sciconf_admin_token") || null,
 };
 
 const TRACKS = [
@@ -1073,168 +1073,81 @@ function closeModalOnBackdrop(e) {
   if (e.target.id === "modalOverlay") closeModal();
 }
 
-// ==================== AUTH UI ====================
+// ==================== ADMIN AUTH GATE ====================
 async function initAuth() {
+  const gate = document.getElementById("adminLoginGate");
+  const form = document.getElementById("adminLoginForm");
+  if (form) {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("adminLoginBtn");
+      btn.disabled = true;
+      btn.textContent = "Tekshirilmoqda...";
+      const body = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const res = await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        if (res.user.role !== "admin") {
+          throw new Error("Kirish rad etildi: faqat Admin hisobi bilan kirish mumkin!");
+        }
+        state.token = res.access_token;
+        state.currentUser = res.user;
+        localStorage.setItem("sciconf_admin_token", res.access_token);
+        gate.classList.add("hidden");
+        renderAuthArea();
+        showToast(`Xush kelibsiz, Admin (${res.user.username})! 🛡️`);
+        await Promise.all([refreshStatusesCache(), refreshAuthorsCache()]);
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔐 Kirish";
+      }
+    };
+  }
+
   if (state.token) {
     try {
-      state.currentUser = await api("/api/auth/me");
-    } catch {
-      state.token = null;
-      state.currentUser = null;
-      localStorage.removeItem("sciconf_token");
-    }
+      const me = await api("/api/auth/me");
+      if (me.role === "admin") {
+        state.currentUser = me;
+        gate?.classList.add("hidden");
+        renderAuthArea();
+        return true;
+      }
+    } catch {}
   }
+  state.token = null;
+  state.currentUser = null;
+  localStorage.removeItem("sciconf_admin_token");
+  gate?.classList.remove("hidden");
   renderAuthArea();
+  return false;
 }
 
 function renderAuthArea() {
   const el = document.getElementById("authArea");
   if (!el) return;
   if (state.currentUser) {
-    const roleLabel = state.currentUser.role === "admin" ? "🛡️ Admin" : "👤 Muallif";
     el.innerHTML = `
-      <span class="user-pill" title="${escapeHtml(state.currentUser.email)}">
-        ${roleLabel}: ${escapeHtml(state.currentUser.full_name.split(" ")[0])}
-      </span>
+      <span class="user-pill">🛡️ Admin: ${escapeHtml(state.currentUser.username)}</span>
       <button class="btn btn-ghost btn-sm" onclick="logoutUser()">Chiqish</button>
     `;
   } else {
-    el.innerHTML = `
-      <button class="btn btn-secondary btn-sm" onclick="openAuthModal('register')">🔐 Kirish / Ro‘yxatdan o‘tish</button>
-    `;
+    el.innerHTML = `<a href="/" class="btn btn-ghost btn-sm">👤 Mualliflar portali</a>`;
   }
 }
 
 function logoutUser() {
   state.token = null;
   state.currentUser = null;
-  localStorage.removeItem("sciconf_token");
+  localStorage.removeItem("sciconf_admin_token");
+  document.getElementById("adminLoginGate")?.classList.remove("hidden");
   renderAuthArea();
-  showToast("Tizimdan chiqdingiz");
-}
-
-function openAuthModal(mode = "login") {
-  const isReg = mode === "register";
-  openModal(
-    isReg ? "📧 Gmail orqali ro‘yxatdan o‘tish" : "🔐 Tizimga kirish",
-    `
-    <div class="auth-tabs">
-      <button type="button" class="auth-tab-btn ${!isReg ? "active" : ""}" onclick="openAuthModal('login')">Kirish</button>
-      <button type="button" class="auth-tab-btn ${isReg ? "active" : ""}" onclick="openAuthModal('register')">Ro‘yxatdan o‘tish (Gmail)</button>
-    </div>
-    ${
-      isReg
-        ? `
-      <p class="muted" style="margin-bottom:14px;">
-        Gmail manzilingizni kiriting — tizim sizga avtomatik <strong>login va parol</strong> yaratib, shu zahotiyoq pochtangizga yuboradi!
-      </p>
-      <form id="registerForm" class="form-grid">
-        <div class="form-group full">
-          <label>F.I.Sh. *</label>
-          <input name="full_name" required minlength="3" placeholder="Azizjon Xalimov" />
-        </div>
-        <div class="form-group full">
-          <label>Google (Gmail) manzilingiz *</label>
-          <input type="email" name="email" required placeholder="ismingiz@gmail.com" />
-        </div>
-        <div class="form-group">
-          <label>OTM / Tashkilot *</label>
-          <input name="affiliation" required value="TATU" placeholder="Universitet nomi" />
-        </div>
-        <div class="form-group">
-          <label>Ilmiy daraja / maqom</label>
-          <input name="academic_title" value="Tadqiqotchi" placeholder="Talaba / Doktorant / PhD" />
-        </div>
-        <div class="form-actions full">
-          <button type="button" class="btn btn-ghost" onclick="closeModal()">Bekor qilish</button>
-          <button type="submit" class="btn btn-primary" id="regSubmitBtn">📧 Ro‘yxatdan o‘tish va Parol olish</button>
-        </div>
-      </form>
-      <div id="regResult"></div>
-      `
-        : `
-      <form id="loginForm" class="form-grid">
-        <div class="form-group full">
-          <label>Login yoki Gmail manzili *</label>
-          <input name="login" required placeholder="login yoki ismingiz@gmail.com" />
-        </div>
-        <div class="form-group full">
-          <label>Parol *</label>
-          <input type="password" name="password" required placeholder="Gmail'ga kelgan parol" />
-        </div>
-        <div class="form-actions full">
-          <button type="button" class="btn btn-ghost" onclick="closeModal()">Bekor qilish</button>
-          <button type="submit" class="btn btn-primary">Kirish</button>
-        </div>
-      </form>
-      `
-    }
-  `
-  );
-
-  if (isReg) {
-    document.getElementById("registerForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("regSubmitBtn");
-      btn.disabled = true;
-      btn.textContent = "Yuborilmoqda...";
-      const fd = new FormData(e.target);
-      const body = Object.fromEntries(fd.entries());
-      try {
-        const res = await api("/api/auth/register", {
-          method: "POST",
-          body: JSON.stringify(body),
-        });
-        showToast(res.email_sent ? "📧 Login va parol Gmail’ingizga yuborildi!" : "✅ Ro‘yxatdan o‘tdingiz!");
-        document.getElementById("regResult").innerHTML = `
-          <div class="cred-box">
-            <strong>${res.email_sent ? "✅ Gmail pochtangizga yuborildi!" : "✅ Akkaunt yaratildi!"}</strong>
-            <p style="margin-top:6px; font-size:0.86rem;">${escapeHtml(res.message)}</p>
-            <div style="margin-top:10px; font-size:0.88rem;">
-              <div><strong>Login:</strong> <code>${escapeHtml(res.username)}</code></div>
-              <div><strong>Email:</strong> <code>${escapeHtml(res.email)}</code></div>
-              ${
-                res.generated_password
-                  ? `<div><strong>Parol:</strong> <code>${escapeHtml(res.generated_password)}</code></div>`
-                  : `<div class="muted" style="margin-top:4px;">Parol <strong>${escapeHtml(res.email)}</strong> pochtasiga yuborildi.</div>`
-              }
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openAuthModal('login')">
-              Kirish oynasiga o‘tish →
-            </button>
-          </div>
-        `;
-        e.target.reset();
-        refreshAuthorsCache();
-        loadDashboard();
-      } catch (err) {
-        showToast(err.message, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "📧 Ro‘yxatdan o‘tish va Parol olish";
-      }
-    };
-  } else {
-    document.getElementById("loginForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = Object.fromEntries(fd.entries());
-      try {
-        const res = await api("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify(body),
-        });
-        state.token = res.access_token;
-        state.currentUser = res.user;
-        localStorage.setItem("sciconf_token", res.access_token);
-        renderAuthArea();
-        closeModal();
-        showToast(`Xush kelibsiz, ${res.user.full_name}! 🎉`);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-  }
+  showToast("Admin panelidan chiqdingiz");
 }
 
 // ==================== BOOTSTRAP ====================
@@ -1246,6 +1159,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  await Promise.all([initAuth(), refreshStatusesCache(), refreshAuthorsCache()]);
-  await loadDashboard();
+  const ok = await initAuth();
+  if (ok) {
+    await Promise.all([refreshStatusesCache(), refreshAuthorsCache()]);
+    await loadDashboard();
+  }
 });

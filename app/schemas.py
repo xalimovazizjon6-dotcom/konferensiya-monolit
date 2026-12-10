@@ -10,6 +10,8 @@ EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=3, max_length=150)
     email: str = Field(..., min_length=5, max_length=180)
+    username: str = Field(..., min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9._-]+$")
+    password: str = Field(..., min_length=6, max_length=128)
     affiliation: str = Field(default="Mustaqil tadqiqotchi", min_length=2, max_length=220)
     academic_title: str = Field(default="Tadqiqotchi", min_length=2, max_length=120)
 
@@ -20,6 +22,11 @@ class RegisterRequest(BaseModel):
         if not EMAIL_REGEX.match(v):
             raise ValueError("Noto‘g‘ri elektron pochta manzili kiritildi")
         return v
+
+    @field_validator("username")
+    @classmethod
+    def clean_username(cls, v: str) -> str:
+        return v.strip().lower()
 
     @field_validator("full_name", "affiliation", "academic_title")
     @classmethod

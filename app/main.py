@@ -152,25 +152,24 @@ def serialize_notification(notif: Notification) -> NotificationOut:
 
 
 # ==================== AUTH (Ro'yxatdan o'tish va Kirish) ====================
-@app.post("/api/auth/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED, tags=["Auth"])
+@app.post("/api/auth/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED, tags=["Auth"])
 def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
-    if db.query(User).filter(User.email == payload.email).first():
+    if db.query(User).filter(func.lower(User.username) == payload.username).first():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Bu elektron pochta manzili bilan foydalanuvchi allaqachon ro‘yxatdan o‘tgan",
+            detail="Bu login allaqachon band! Iltimos, boshqa yagona login tanlang.",
         )
-
-    username = generate_username(payload.email)
-    while db.query(User).filter(User.username == username).first():
-        username = generate_username(payload.email)
-
-    raw_password = generate_secure_password(10)
+    if db.query(User).filter(func.lower(User.email) == payload.email).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Bu elektron pochta manzili bilan foydalanuvchi allaqachon ro‘yxatdan o‘tgan.",
+        )
 
     user = User(
         full_name=payload.full_name,
         email=payload.email,
-        username=username,
-        password_hash=hash_password(raw_password),
+        username=payload.username,
+        password_hash=hash_password(payload.password),
         role="author",
         affiliation=payload.affiliation,
     )
@@ -191,33 +190,8 @@ def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    email_sent, email_status = send_credentials_email(
-        full_name=user.full_name,
-        to_email=user.email,
-        username=user.username,
-        password=raw_password,
-    )
-
-    if email_sent:
-        msg = (
-            f"Tabriklaymiz! Kirish login va parolingiz {user.email} manziliga muvaffaqiyatli yuborildi. "
-            f"Gmail pochtangizni (yoki Spam papkasini) tekshiring."
-        )
-    else:
-        msg = (
-            f"Ro‘yxatdan o‘tish muvaffaqiyatli yakunlandi! (SMTP hali ulanmagani uchun "
-            f"vaqtincha login va parolingiz shu yerda ko‘rsatildi.)"
-        )
-
-    return RegisterResponse(
-        message=msg,
-        email_sent=email_sent,
-        email_status=email_status,
-        username=user.username,
-        email=user.email,
-        generated_password=None if email_sent else raw_password,
-        user=UserOut.model_validate(user),
-    )
+    token = create_access_token(user.id, user.username, user.role)
+    return AuthResponse(access_token=token, user=UserOut.model_validate(user))
 
 
 @app.post("/api/auth/login", response_model=AuthResponse, tags=["Auth"])
