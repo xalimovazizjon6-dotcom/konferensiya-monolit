@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: sciconf-uz-2026-monolit
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:///./konferensiya.db
+      - key: NOTIFICATION_MODE
+        value: monolith
+      - key: SECRET_KEY
+        generateValue: true

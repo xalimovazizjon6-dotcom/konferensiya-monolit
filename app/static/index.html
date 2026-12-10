@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="aurora-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SciConf Uzbekistan 2026 — Konferensiyaga Maqola Qabul Qilish</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Animated Scientific Aurora + Molecular Constellation Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+  </div>
+  <canvas id="scienceCanvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar glass">
+    <div class="topbar-inner">
+      <div class="brand" onclick="switchTab('dashboard')">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="24" cy="24" r="5" fill="url(#coreGrad)" />
+            <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="url(#orbit1)" stroke-width="2" transform="rotate(25 24 24)" />
+            <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="url(#orbit2)" stroke-width="2" transform="rotate(-35 24 24)" />
+            <ellipse cx="24" cy="24" rx="19" ry="7.5" stroke="url(#orbit3)" stroke-width="2" transform="rotate(90 24 24)" />
+            <defs>
+              <linearGradient id="coreGrad" x1="19" y1="19" x2="29" y2="29">
+                <stop stop-color="#38bdf8" />
+                <stop offset="1" stop-color="#34d399" />
+              </linearGradient>
+              <linearGradient id="orbit1" x1="5" y1="24" x2="43" y2="24">
+                <stop stop-color="#38bdf8" />
+                <stop offset="1" stop-color="#a78bfa" />
+              </linearGradient>
+              <linearGradient id="orbit2" x1="5" y1="24" x2="43" y2="24">
+                <stop stop-color="#34d399" />
+                <stop offset="1" stop-color="#fbbf24" />
+              </linearGradient>
+              <linearGradient id="orbit3" x1="5" y1="24" x2="43" y2="24">
+                <stop stop-color="#f472b6" />
+                <stop offset="1" stop-color="#38bdf8" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">SciConf <span>2026</span></div>
+          <div class="brand-sub">Ilmiy Maqolalar Portali</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="navTabs">
+        <button class="nav-btn active" data-tab="dashboard">Boshqaruv</button>
+        <button class="nav-btn" data-tab="papers">Maqolalar</button>
+        <button class="nav-btn" data-tab="authors">Mualliflar</button>
+        <button class="nav-btn" data-tab="reviews">Taqrizlar</button>
+        <button class="nav-btn" data-tab="notifications">Xabarnomalar</button>
+        <button class="nav-btn" data-tab="statuses">Holatlar</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggle" title="Mavzuni almashtirish">☀️</button>
+        <a href="/docs" target="_blank" class="btn btn-ghost btn-sm" title="Swagger REST API">API Docs</a>
+        <button class="btn btn-primary btn-sm" onclick="openPaperModal()">+ Maqola yuborish</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== DASHBOARD TAB ==================== -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="hero-card glass">
+        <div class="hero-content">
+          <div class="hero-badges">
+            <span class="pill pill-live"><span class="dot"></span> 1-bosqich · Monolit Arxitektura</span>
+            <span class="pill pill-accent">23-variant · Konferensiya tizimi</span>
+          </div>
+          <h1 class="hero-title">
+            Ilmiy kashfiyotlarni dunyo bilan <span class="gradient-text">birlashtiring</span>
+          </h1>
+          <p class="hero-desc">
+            Konferensiyaga maqolalarni qabul qilish, mustaqil ekspert taqrizlarini yuritish,
+            holatlarni kuzatish va qabul qilingan maqolalar uchun tezkor xabarnoma yuborish platformasi.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="openPaperModal()">✨ Yangi maqola topshirish</button>
+            <button class="btn btn-secondary" onclick="switchTab('papers')">📚 Maqolalarni ko‘rish</button>
+            <button class="btn btn-ghost" onclick="openAuthorModal()">👤 Muallif qo‘shish</button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="orbital-widget">
+            <div class="orbital-ring ring-1"></div>
+            <div class="orbital-ring ring-2"></div>
+            <div class="orbital-ring ring-3"></div>
+            <div class="orbital-core">
+              <span class="core-num" id="heroAcceptanceRate">0%</span>
+              <span class="core-label">Qabul ulushi</span>
+            </div>
+            <div class="floating-chip chip-1">⚛️ Kvant</div>
+            <div class="floating-chip chip-2">☁️ Bulut</div>
+            <div class="floating-chip chip-3">🧠 AI & NLP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card glass">
+          <div class="kpi-icon kpi-cyan">📄</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Jami maqolalar</div>
+            <div class="kpi-value" id="statPapers">0</div>
+            <div class="kpi-hint">Barcha ilmiy sho‘balar bo‘yicha</div>
+          </div>
+        </div>
+        <div class="kpi-card glass">
+          <div class="kpi-icon kpi-emerald">🏆</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Qabul qilinganlar</div>
+            <div class="kpi-value" id="statAccepted">0</div>
+            <div class="kpi-hint" id="statAcceptRateHint">0% qabul ko‘rsatkichi</div>
+          </div>
+        </div>
+        <div class="kpi-card glass">
+          <div class="kpi-icon kpi-violet">⭐</div>
+          <div class="kpi-body">
+            <div class="kpi-label">O‘rtacha taqriz balli</div>
+            <div class="kpi-value" id="statAvgScore">0.0</div>
+            <div class="kpi-hint" id="statReviewsHint">0 ta ekspert taqrizi</div>
+          </div>
+        </div>
+        <div class="kpi-card glass">
+          <div class="kpi-icon kpi-amber">🎓</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Mualliflar & Xabarnomalar</div>
+            <div class="kpi-value" id="statAuthors">0</div>
+            <div class="kpi-hint" id="statNotifsHint">0 ta qabul xabarnomasi</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Grid -->
+      <div class="dashboard-grid">
+        <div class="panel glass">
+          <div class="panel-header">
+            <div>
+              <h3>Holatlar bo‘yicha taqsimot</h3>
+              <p class="muted">Maqolalarning ko‘rib chiqish bosqichlari</p>
+            </div>
+          </div>
+          <div id="statusChart" class="bar-chart"></div>
+        </div>
+
+        <div class="panel glass">
+          <div class="panel-header">
+            <div>
+              <h3>Ilmiy sho‘balar (Tracks)</h3>
+              <p class="muted">Konferensiya yo‘nalishlari kesimida</p>
+            </div>
+          </div>
+          <div id="trackChart" class="track-list"></div>
+        </div>
+      </div>
+
+      <!-- Recent Papers Preview -->
+      <div class="panel glass" style="margin-top: 22px;">
+        <div class="panel-header">
+          <div>
+            <h3>So‘nggi yuborilgan maqolalar</h3>
+            <p class="muted">Tezkor ko‘rib chiqish va holatni yangilash</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="switchTab('papers')">Barchasini ko‘rish →</button>
+        </div>
+        <div id="recentPapersList" class="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PAPERS TAB ==================== -->
+    <section id="tab-papers" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>Ilmiy maqolalar</h2>
+          <p class="muted">Qidirish, filtrlash, tahrirlash va holatni o‘zgartirish (Qabul qilinsa avtomatik xabarnoma ketadi)</p>
+        </div>
+        <button class="btn btn-primary" onclick="openPaperModal()">+ Yangi maqola</button>
+      </div>
+
+      <div class="filter-bar glass">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="paperSearch"
+            placeholder="Sarlavha, muallif, kalit so‘z yoki annotatsiya bo‘yicha qidirish..."
+            oninput="debouncedLoadPapers()"
+          />
+        </div>
+        <select id="paperStatusFilter" onchange="loadPapers()">
+          <option value="">Barcha holatlar</option>
+        </select>
+        <select id="paperTrackFilter" onchange="loadPapers()">
+          <option value="">Barcha sho‘balar</option>
+          <option value="Sun’iy intellekt">Sun’iy intellekt</option>
+          <option value="Bulutli texnologiyalar">Bulutli texnologiyalar</option>
+          <option value="Kiberxavfsizlik">Kiberxavfsizlik</option>
+          <option value="Kvant hisoblash">Kvant hisoblash</option>
+          <option value="Ma’lumotlar fani">Ma’lumotlar fani</option>
+          <option value="Biotexnologiya">Biotexnologiya</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="resetPaperFilters()">Tozalash</button>
+      </div>
+
+      <div id="papersGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- ==================== AUTHORS TAB ==================== -->
+    <section id="tab-authors" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>Mualliflar bazasi</h2>
+          <p class="muted">Konferensiya ishtirokchilari, ilmiy darajalar va ORCID ma’lumotlari</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAuthorModal()">+ Yangi muallif</button>
+      </div>
+
+      <div class="filter-bar glass">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="authorSearch"
+            placeholder="Muallif ismi, email yoki tashkilot bo‘yicha qidirish..."
+            oninput="debouncedLoadAuthors()"
+          />
+        </div>
+      </div>
+
+      <div id="authorsGrid" class="cards-grid cards-3"></div>
+    </section>
+
+    <!-- ==================== REVIEWS TAB ==================== -->
+    <section id="tab-reviews" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>Ekspert taqrizlari</h2>
+          <p class="muted">Maqolalarga berilgan baholar (umumiy, originallik, aniqlik) va tavsiyalar</p>
+        </div>
+        <button class="btn btn-primary" onclick="openReviewModal()">+ Yangi taqriz</button>
+      </div>
+
+      <div id="reviewsGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- ==================== NOTIFICATIONS TAB ==================== -->
+    <section id="tab-notifications" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>Maqola qabul qilinganligi haqida xabarnomalar</h2>
+          <p class="muted">
+            Ushbu modul 1-bosqichda monolit tarkibida ishlaydi va 3-bosqichda alohida Microservice / Serverless servisga ajratishga tayyor.
+          </p>
+        </div>
+        <button class="btn btn-primary" onclick="openNotifyModal()">📨 Xabarnoma yuborish</button>
+      </div>
+
+      <div id="notificationsList" class="notif-list"></div>
+    </section>
+
+    <!-- ==================== STATUSES TAB ==================== -->
+    <section id="tab-statuses" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>Maqola holatlari</h2>
+          <p class="muted">Konferensiya jarayonidagi holatlar katalogi va rang kodlari</p>
+        </div>
+        <button class="btn btn-primary" onclick="openStatusModal()">+ Yangi holat</button>
+      </div>
+
+      <div id="statusesGrid" class="cards-grid cards-3"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL OVERLAY ==================== -->
+  <div id="modalOverlay" class="modal-overlay hidden" onclick="closeModalOnBackdrop(event)">
+    <div class="modal glass" id="modalBox">
+      <div class="modal-header">
+        <h3 id="modalTitle">Sarlavha</h3>
+        <button class="icon-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
