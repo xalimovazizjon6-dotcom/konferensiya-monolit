@@ -9,8 +9,11 @@ if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
 
 connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
+engine_kwargs = {"connect_args": connect_args, "pool_pre_ping": True}
+if not db_url.startswith("sqlite"):
+    engine_kwargs["pool_recycle"] = 300
 
-engine = create_engine(db_url, connect_args=connect_args, pool_pre_ping=True)
+engine = create_engine(db_url, **engine_kwargs)
 
 if db_url.startswith("sqlite"):
     @event.listens_for(engine, "connect")
