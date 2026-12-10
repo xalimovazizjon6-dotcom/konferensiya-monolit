@@ -987,6 +987,57 @@ input:focus, select:focus, textarea:focus {
   background: linear-gradient(135deg, #e11d48, #f97316);
 }
 
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+  background: var(--input-bg);
+  padding: 5px;
+  border-radius: 13px;
+  border: 1px solid var(--glass-border);
+}
+
+.auth-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.auth-tab-btn.active {
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  color: #fff;
+}
+
+.cred-box {
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--accent-2);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
 .empty-state {
   text-align: center;
   padding: 46px 20px;

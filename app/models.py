@@ -9,6 +9,19 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String(150), nullable=False)
+    email = Column(String(180), nullable=False, unique=True, index=True)
+    username = Column(String(80), nullable=False, unique=True, index=True)
+    password_hash = Column(String(256), nullable=False)
+    role = Column(String(20), nullable=False, default="author")  # 'author' | 'admin'
+    affiliation = Column(String(220), nullable=False, default="Mustaqil tadqiqotchi")
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
 class Author(Base):
     __tablename__ = "authors"
 

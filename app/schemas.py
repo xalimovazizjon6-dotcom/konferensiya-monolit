@@ -6,6 +6,63 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+# ---------- Auth Schemas ----------
+class RegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=3, max_length=150)
+    email: str = Field(..., min_length=5, max_length=180)
+    affiliation: str = Field(default="Mustaqil tadqiqotchi", min_length=2, max_length=220)
+    academic_title: str = Field(default="Tadqiqotchi", min_length=2, max_length=120)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not EMAIL_REGEX.match(v):
+            raise ValueError("Noto‘g‘ri elektron pochta manzili kiritildi")
+        return v
+
+    @field_validator("full_name", "affiliation", "academic_title")
+    @classmethod
+    def strip_fields(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Maydon bo‘sh bo‘lishi mumkin emas")
+        return v
+
+
+class LoginRequest(BaseModel):
+    login: str = Field(..., min_length=3, max_length=180, description="Login yoki email")
+    password: str = Field(..., min_length=4, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    username: str
+    role: str
+    affiliation: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class RegisterResponse(BaseModel):
+    message: str
+    email_sent: bool
+    email_status: str
+    username: str
+    email: str
+    generated_password: Optional[str] = None
+    user: UserOut
+
+
 # ---------- Author Schemas ----------
 class AuthorBase(BaseModel):
     full_name: str = Field(..., min_length=3, max_length=150)

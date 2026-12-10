@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine, get_db
-from app.models import Author, Notification, Paper, Review, Status
+from app.models import Author, Notification, Paper, Review, Status, User
 from app.schemas import (
+    AuthResponse,
     AuthorCreate,
     AuthorOut,
     AuthorUpdate,
+    LoginRequest,
     NotificationOut,
     NotificationTrigger,
     PaperCreate,
@@ -24,14 +26,26 @@ from app.schemas import (
     PaperOut,
     PaperStatusChange,
     PaperUpdate,
+    RegisterRequest,
+    RegisterResponse,
     ReviewCreate,
     ReviewOut,
     ReviewUpdate,
     StatusCreate,
     StatusOut,
     StatusUpdate,
+    UserOut,
 )
 from app.seed import seed_database
+from app.services.auth_service import (
+    create_access_token,
+    decode_access_token,
+    generate_secure_password,
+    generate_username,
+    hash_password,
+    verify_password,
+)
+from app.services.email_service import send_credentials_email
 from app.services.notification_service import send_paper_acceptance_notification
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -135,6 +149,109 @@ def serialize_notification(notif: Notification) -> NotificationOut:
         delivery_status=notif.delivery_status,
         created_at=notif.created_at,
     )
+
+
+# ==================== AUTH (Ro'yxatdan o'tish va Kirish) ====================
+@app.post("/api/auth/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED, tags=["Auth"])
+def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
+    if db.query(User).filter(User.email == payload.email).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Bu elektron pochta manzili bilan foydalanuvchi allaqachon ro‘yxatdan o‘tgan",
+        )
+
+    username = generate_username(payload.email)
+    while db.query(User).filter(User.username == username).first():
+        username = generate_username(payload.email)
+
+    raw_password = generate_secure_password(10)
+
+    user = User(
+        full_name=payload.full_name,
+        email=payload.email,
+        username=username,
+        password_hash=hash_password(raw_password),
+        role="author",
+        affiliation=payload.affiliation,
+    )
+    db.add(user)
+
+    # Muallif profilini ham avtomatik yaratib qo'yamiz
+    if not db.query(Author).filter(Author.email == payload.email).first():
+        db.add(
+            Author(
+                full_name=payload.full_name,
+                email=payload.email,
+                affiliation=payload.affiliation,
+                academic_title=payload.academic_title,
+                country="O‘zbekiston",
+            )
+        )
+
+    db.commit()
+    db.refresh(user)
+
+    email_sent, email_status = send_credentials_email(
+        full_name=user.full_name,
+        to_email=user.email,
+        username=user.username,
+        password=raw_password,
+    )
+
+    if email_sent:
+        msg = (
+            f"Tabriklaymiz! Kirish login va parolingiz {user.email} manziliga muvaffaqiyatli yuborildi. "
+            f"Gmail pochtangizni (yoki Spam papkasini) tekshiring."
+        )
+    else:
+        msg = (
+            f"Ro‘yxatdan o‘tish muvaffaqiyatli yakunlandi! (SMTP hali ulanmagani uchun "
+            f"vaqtincha login va parolingiz shu yerda ko‘rsatildi.)"
+        )
+
+    return RegisterResponse(
+        message=msg,
+        email_sent=email_sent,
+        email_status=email_status,
+        username=user.username,
+        email=user.email,
+        generated_password=None if email_sent else raw_password,
+        user=UserOut.model_validate(user),
+    )
+
+
+@app.post("/api/auth/login", response_model=AuthResponse, tags=["Auth"])
+def login_user(payload: LoginRequest, db: Session = Depends(get_db)):
+    ident = payload.login.strip().lower()
+    user = (
+        db.query(User)
+        .filter(or_(func.lower(User.username) == ident, func.lower(User.email) == ident))
+        .first()
+    )
+    if not user or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Login (yoki email) yoxud parol noto‘g‘ri",
+        )
+    token = create_access_token(user.id, user.username, user.role)
+    return AuthResponse(access_token=token, user=UserOut.model_validate(user))
+
+
+@app.get("/api/auth/me", response_model=UserOut, tags=["Auth"])
+def get_current_user(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Avtorizatsiya tokeni topilmadi")
+    token = authorization.split(" ", 1)[1].strip()
+    data = decode_access_token(token)
+    if not data:
+        raise HTTPException(status_code=401, detail="Token yaroqsiz yoki muddati tugagan")
+    user = db.query(User).filter(User.id == data["uid"]).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="Foydalanuvchi topilmadi")
+    return UserOut.model_validate(user)
 
 
 # ==================== HEALTH & ANALYTICS ====================

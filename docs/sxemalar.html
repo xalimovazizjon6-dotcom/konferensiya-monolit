@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SciConf 2026 — Hisobot uchun Arxitektura va Ishlash Sxemalari</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 28px;
+      line-height: 1.45;
+    }
+    .toolbar {
+      max-width: 1120px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn:hover { background: #0369a1; }
+    .sheet {
+      max-width: 1120px;
+      margin: 0 auto 28px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      page-break-inside: avoid;
+    }
+    .sheet h2 {
+      font-size: 20px;
+      color: #0f172a;
+      margin-bottom: 6px;
+      border-left: 5px solid #0284c7;
+      padding-left: 12px;
+    }
+    .sheet p.sub {
+      color: #475569;
+      font-size: 14px;
+      margin-bottom: 20px;
+      padding-left: 17px;
+    }
+
+    /* Section 1: Site Map Grid */
+    .sitemap-root {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      text-align: center;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .sitemap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .module-box {
+      border: 2px solid #e2e8f0;
+      border-top: 5px solid #0284c7;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #f8fafc;
+    }
+    .module-box.c2 { border-top-color: #10b981; }
+    .module-box.c3 { border-top-color: #8b5cf6; }
+    .module-box.c4 { border-top-color: #f59e0b; }
+    .module-box.c5 { border-top-color: #ec4899; }
+    .module-box.c6 { border-top-color: #06b6d4; }
+    .module-box h3 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+    .module-box ul {
+      list-style: none;
+      font-size: 13px;
+      color: #334155;
+    }
+    .module-box li {
+      padding: 3px 0;
+      padding-left: 14px;
+      position: relative;
+    }
+    .module-box li::before {
+      content: "•";
+      color: #0284c7;
+      font-weight: bold;
+      position: absolute;
+      left: 0;
+    }
+
+    /* Section 2: Workflow Steps */
+    .wf-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .wf-step {
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #f8fafc;
+      position: relative;
+    }
+    .wf-num {
+      display: inline-block;
+      background: #0284c7;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .wf-step.green { border-color: #10b981; background: #ecfdf5; }
+    .wf-step.green .wf-num { background: #059669; }
+    .wf-step.amber { border-color: #f59e0b; background: #fffbeb; }
+    .wf-step.amber .wf-num { background: #d97706; }
+    .wf-step.violet { border-color: #8b5cf6; background: #f5f3ff; }
+    .wf-step.violet .wf-num { background: #7c3aed; }
+    .wf-step h4 { font-size: 15px; margin-bottom: 4px; }
+    .wf-step p { font-size: 13px; color: #334155; }
+
+    /* Section 3: 3-Tier Architecture */
+    .arch-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .arch-layer {
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .arch-layer.l1 { background: #eff6ff; border-color: #3b82f6; }
+    .arch-layer.l2 { background: #f5f3ff; border-color: #8b5cf6; }
+    .arch-layer.l3 { background: #ecfdf5; border-color: #10b981; }
+    .arch-layer.l4 { background: #fffbeb; border-color: #f59e0b; }
+    .layer-title { font-weight: 800; font-size: 15px; color: #0f172a; }
+    .layer-sub { font-size: 12px; color: #475569; }
+    .layer-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .arrow {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0284c7;
+      margin: -6px 0;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .sheet { box-shadow: none; border: 1px solid #94a3b8; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <strong>SciConf Uzbekistan 2026 — Hisobot sxemalari (23-variant)</strong>
+      <div style="font-size:13px; color:#475569">Har bir blokni toza oq fonda skrinshot olishingiz yoki PDF qilib saqlashingiz mumkin.</div>
+    </div>
+    <button class="btn" onclick="window.print()">🖨️ PDF / Chop etish</button>
+  </div>
+
+  <!-- 1-SXEMA: UMUMIY ARXITEKTURA -->
+  <section class="sheet">
+    <h2>1-rasm. Monolit tizimning 3 qatlamli umumiy arxitekturasi</h2>
+    <p class="sub">Foydalanuvchi brauzeri → Render.com (FastAPI Monolit) → Neon.tech PostgreSQL</p>
+    <div class="arch-stack">
+      <div class="arch-layer l1">
+        <div>
+          <div class="layer-title">1. Taqdimot qatlami</div>
+          <div class="layer-sub">Frontend (HTML5 / CSS3 / JS)</div>
+        </div>
+        <div class="layer-items">
+          <span class="chip">Aurora + Canvas Animatsiya</span>
+          <span class="chip">Boshqaruv paneli (KPI)</span>
+          <span class="chip">Maqolalar CRUD &amp; Qidiruv</span>
+          <span class="chip">Mualliflar &amp; Taqrizlar</span>
+          <span class="chip">Xabarnomalar &amp; Holatlar</span>
+        </div>
+      </div>
+      <div class="arrow">▼ HTTPS / REST JSON (GET, POST, PUT, PATCH, DELETE) ▲</div>
+      <div class="arch-layer l2">
+        <div>
+          <div class="layer-title">2. Ilova va Biznes-mantiq</div>
+          <div class="layer-sub">Backend (FastAPI + Uvicorn)</div>
+        </div>
+        <div class="layer-items">
+          <span class="chip">Pydantic v2 Validatsiya</span>
+          <span class="chip">REST API Routerlar (main.py)</span>
+          <span class="chip">Xabarnoma Moduli (3-bosqichga tayyor)</span>
+          <span class="chip">X-Process-Time-Ms o‘lchagich</span>
+          <span class="chip">.env Xavfsizlik sozlamalari</span>
+        </div>
+      </div>
+      <div class="arrow">▼ SQLAlchemy ORM (SSL / Pooled Connection) ▲</div>
+      <div class="arch-layer l3">
+        <div>
+          <div class="layer-title">3. Ma’lumotlar qatlami</div>
+          <div class="layer-sub">Neon.tech PostgreSQL (5 ta jadval)</div>
+        </div>
+        <div class="layer-items">
+          <span class="chip">authors (Mualliflar)</span>
+          <span class="chip">papers (Maqolalar)</span>
+          <span class="chip">reviews (Taqrizlar)</span>
+          <span class="chip">statuses (Holatlar)</span>
+          <span class="chip">notifications (Xabarnomalar)</span>
+        </div>
+      </div>
+      <div class="arch-layer l4">
+        <div>
+          <div class="layer-title">4. Bulut va Deploy</div>
+          <div class="layer-sub">GitHub → Render.com (PaaS)</div>
+        </div>
+        <div class="layer-items">
+          <span class="chip">GitHub (main branch)</span>
+          <span class="chip">Render Auto-Deploy (HTTPS)</span>
+          <span class="chip">Neon Serverless PostgreSQL</span>
+          <span class="chip">Swagger UI (/docs)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-SXEMA: SAYT BO'LIMLARI -->
+  <section class="sheet">
+    <h2>2-rasm. Sayt bo‘limlari va funksional tuzilmasi</h2>
+    <p class="sub">Konferensiyaga maqola qabul qilish web-ilovasining barcha 6 ta asosiy moduli</p>
+    <div class="sitemap-root">SciConf Uzbekistan 2026 — Konferensiyaga Maqola Qabul Qilish Portali</div>
+    <div class="sitemap-grid">
+      <div class="module-box">
+        <h3>1. Boshqaruv (Dashboard)</h3>
+        <ul>
+          <li>4 ta jonli KPI ko‘rsatkich kartasi</li>
+          <li>Holatlar bo‘yicha taqsimot grafigi</li>
+          <li>Ilmiy sho‘balar (Tracks) statistikasi</li>
+          <li>So‘nggi maqolalar tezkor ro‘yxati</li>
+        </ul>
+      </div>
+      <div class="module-box c2">
+        <h3>2. Maqolalar (Papers)</h3>
+        <ul>
+          <li>Jonli qidiruv + Holat/Sho‘ba filtri</li>
+          <li>To‘liq CRUD (Qo‘shish, Tahrir, O‘chirish)</li>
+          <li>Tezkor holat almashtirish (PATCH)</li>
+          <li>Batafsil ko‘rish: annotatsiya, taqriz, DOI</li>
+        </ul>
+      </div>
+      <div class="module-box c3">
+        <h3>3. Mualliflar (Authors)</h3>
+        <ul>
+          <li>Ism, email va OTM bo‘yicha qidiruv</li>
+          <li>Ilmiy daraja va ORCID hisobi</li>
+          <li>Muallif maqolalari sonini ko‘rsatish</li>
+          <li>To‘liq CRUD operatsiyalari</li>
+        </ul>
+      </div>
+      <div class="module-box c4">
+        <h3>4. Taqrizlar (Reviews)</h3>
+        <ul>
+          <li>Umumiy, Originallik, Aniqlik ballari (1–10)</li>
+          <li>Ekspert tavsiyasi (Qabul/Tuzatish/Rad)</li>
+          <li>Taqriz qo‘shilganda maqola «Taqrizda» bo‘ladi</li>
+          <li>Taqrizlarni boshqarish va o‘chirish</li>
+        </ul>
+      </div>
+      <div class="module-box c5">
+        <h3>5. Xabarnomalar (Notifications)</h3>
+        <ul>
+          <li>Maqola qabul qilinganda avtomatik xat</li>
+          <li>Qo‘lda yuborish (Email / Portal / SMS)</li>
+          <li>Yuborilgan xabarnomalar tarixi</li>
+          <li>3-bosqichda mikroservisga ajratiladi</li>
+        </ul>
+      </div>
+      <div class="module-box c6">
+        <h3>6. Holatlar &amp; API Docs</h3>
+        <ul>
+          <li>5 ta asosiy holat va rang kodlari</li>
+          <li>Yangi holat qo‘shish va boshqarish</li>
+          <li>Yorug‘ / Tungi Aurora mavzu tugmasi</li>
+          <li>Interaktiv Swagger API (/docs)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-SXEMA: ISHLASH JARAYONI -->
+  <section class="sheet">
+    <h2>3-rasm. Maqola qabul qilishning to‘liq ishlash jarayoni (Workflow)</h2>
+    <p class="sub">Muallif ro‘yxatdan o‘tishidan boshlab maqola qabul qilinganligi haqida xabarnoma yuborilishigacha</p>
+    <div class="wf-row">
+      <div class="wf-step">
+        <span class="wf-num">1-QADAM</span>
+        <h4>Muallif ro‘yxatdan o‘tadi</h4>
+        <p>Muallif F.I.Sh., email, OTM, ilmiy daraja va ORCID ma’lumotlari <code>POST /api/authors</code> orqali saqlanadi.</p>
+      </div>
+      <div class="wf-step">
+        <span class="wf-num">2-QADAM</span>
+        <h4>Maqola topshiriladi</h4>
+        <p>Sarlavha, annotatsiya, kalit so‘zlar va ilmiy sho‘ba kiritiladi. Holat avtomatik <strong>«Yuborilgan»</strong> bo‘ladi.</p>
+      </div>
+      <div class="wf-step violet">
+        <span class="wf-num">3-QADAM</span>
+        <h4>Ekspert taqriz yozadi</h4>
+        <p>Taqrizchi ballar (1–10) va izoh qoldiradi. Maqola holati avtomatik <strong>«Taqrizda»</strong> bosqichiga o‘tadi.</p>
+      </div>
+    </div>
+    <div class="wf-row">
+      <div class="wf-step amber">
+        <span class="wf-num">4-QADAM</span>
+        <h4>Qaror qabul qilinadi</h4>
+        <p>Tashkiliy qo‘mita maqola holatini <strong>«Tuzatishda»</strong>, <strong>«Rad etilgan»</strong> yoki <strong>«Qabul qilingan»</strong> ga o‘zgartiradi.</p>
+      </div>
+      <div class="wf-step green">
+        <span class="wf-num">5-QADAM</span>
+        <h4>Avtomatik DOI &amp; Xabarnoma</h4>
+        <p>Maqola <strong>«Qabul qilingan»</strong> bo‘lganda avtomatik DOI beriladi va Xabarnoma moduli muallifga tabrik xati yuboradi.</p>
+      </div>
+      <div class="wf-step green">
+        <span class="wf-num">6-QADAM</span>
+        <h4>Statistika yangilanadi</h4>
+        <p>Neon PostgreSQL bazasidagi o‘zgarishlar asosida Dashboard KPI, qabul foizi va grafiklar jonli yangilanadi.</p>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

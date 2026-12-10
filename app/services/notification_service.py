@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Notification, Paper
+from app.services.email_service import send_real_email
 
 
 def build_acceptance_message(paper: Paper, custom_note: Optional[str] = None) -> tuple[str, str]:
@@ -47,6 +48,18 @@ def send_paper_acceptance_notification(
     """
     subject, message = build_acceptance_message(paper, custom_note=custom_note)
 
+    delivery_status = "sent" if settings.NOTIFICATION_MODE == "monolith" else "queued"
+    if channel == "email" and settings.SMTP_USER and settings.SMTP_PASS:
+        html_msg = (
+            f"<div style='font-family:Segoe UI,Arial,sans-serif;max-width:580px;margin:0 auto;"
+            f"background:#0f172a;color:#f8fafc;padding:24px;border-radius:14px;'>"
+            f"<h2 style='color:#34d399;margin-top:0;'>🏆 {subject}</h2>"
+            f"<pre style='white-space:pre-wrap;font-family:inherit;font-size:14px;color:#e2e8f0;line-height:1.6;'>{message}</pre>"
+            f"</div>"
+        )
+        ok, _ = send_real_email(paper.author.email, subject, message, html_msg)
+        delivery_status = "sent_email" if ok else "sent"
+
     notif = Notification(
         paper_id=paper.id,
         recipient_name=paper.author.full_name,
@@ -55,7 +68,7 @@ def send_paper_acceptance_notification(
         subject=subject,
         message=message,
         channel=channel,
-        delivery_status="sent" if settings.NOTIFICATION_MODE == "monolith" else "queued",
+        delivery_status=delivery_status,
     )
     db.add(notif)
     db.commit()

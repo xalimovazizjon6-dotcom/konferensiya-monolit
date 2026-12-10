@@ -108,3 +108,33 @@ def test_full_crud_and_acceptance_notification():
         assert client.delete(f"/api/reviews/{review_id}").status_code == 204
         assert client.delete(f"/api/papers/{paper_id}").status_code == 204
         assert client.delete(f"/api/authors/{author_id}").status_code == 204
+
+
+def test_register_and_login_flow():
+    with TestClient(app) as client:
+        reg = client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Azizjon Test",
+                "email": "azizjon.test@gmail.com",
+                "affiliation": "TATU",
+                "academic_title": "Talaba",
+            },
+        )
+        assert reg.status_code == 201
+        data = reg.json()
+        assert data["username"]
+        assert data["generated_password"]
+
+        # Login with generated credentials
+        login = client.post(
+            "/api/auth/login",
+            json={"login": data["username"], "password": data["generated_password"]},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+
+        me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert me.status_code == 200
+        assert me.json()["email"] == "azizjon.test@gmail.com"
+

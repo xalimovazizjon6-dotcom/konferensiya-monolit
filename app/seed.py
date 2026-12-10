@@ -1,10 +1,28 @@
 from sqlalchemy.orm import Session
 
-from app.models import Author, Notification, Paper, Review, Status
+from app.config import settings
+from app.models import Author, Notification, Paper, Review, Status, User
+from app.services.auth_service import hash_password
+
+
+def seed_admin(db: Session) -> None:
+    """Standart admin foydalanuvchisi mavjud bo‘lmasa yaratadi."""
+    if db.query(User).filter(User.role == "admin").count() == 0:
+        admin = User(
+            full_name="Tashkiliy Qo‘mita Admini",
+            email=settings.ADMIN_EMAIL,
+            username=settings.ADMIN_USERNAME,
+            password_hash=hash_password(settings.ADMIN_PASSWORD),
+            role="admin",
+            affiliation="SciConf Uzbekistan 2026 Tashkiliy Qo‘mitasi",
+        )
+        db.add(admin)
+        db.commit()
 
 
 def seed_database(db: Session) -> None:
     """Agar baza bo‘sh bo‘lsa, realistik ilmiy konferensiya ma’lumotlari bilan to‘ldiradi."""
+    seed_admin(db)
     if db.query(Status).count() > 0:
         return
 

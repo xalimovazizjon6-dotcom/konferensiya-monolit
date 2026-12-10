@@ -21,5 +21,17 @@ class Settings:
         "NOTIFICATION_SERVICE_URL", "http://localhost:8001/api/notify"
     )
 
+    # Gmail SMTP (haqiqiy email yuborish uchun)
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "465"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASS: str = os.getenv("SMTP_PASS", "")
+    SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "SciConf Uzbekistan 2026")
+
+    # Standart Admin kirish ma'lumotlari
+    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "Admin2026!")
+    ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@sciconf.uz")
+
 
 settings = Settings()
